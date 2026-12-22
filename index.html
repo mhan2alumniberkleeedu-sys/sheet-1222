@@ -1,0 +1,29 @@
+<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow"><title>잠긴 문서</title>
+<style>body{font-family:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;background:#14161a;color:#eee;display:flex;min-height:100vh;margin:0;align-items:center;justify-content:center}
+form{width:min(340px,88vw);text-align:center}input,button{font:inherit;font-size:17px;width:100%;box-sizing:border-box;padding:13px;border-radius:10px;border:1px solid #444;margin-top:10px}
+input{background:#1f2228;color:#fff;text-align:center}button{background:#3b6cf6;color:#fff;border:0;font-weight:800}#m{min-height:1.5em;margin-top:12px;color:#ffb4a8;font-size:14px}</style></head>
+<body><form id="f" hidden><h1 style="font-size:20px">암호를 넣어 주세요</h1><input id="pw" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="암호"><button>열기</button><div id="m" role="alert"></div></form>
+<p id="w">여는 중…</p>
+<script>
+(()=>{  // 전체를 함수로 감쌈: 여기서 만든 이름($ 등)이 풀린 페이지의 스크립트와 충돌하지 않게
+const SALT=Uint8Array.from(atob('IBuFm+eQIX0+3EzirjoD6w=='),c=>c.charCodeAt(0)),ITER=600000,LS='cmk1222';
+const $=i=>document.getElementById(i);
+const derive=async pw=>new Uint8Array(await crypto.subtle.deriveBits({name:'PBKDF2',hash:'SHA-256',salt:SALT,iterations:ITER},await crypto.subtle.importKey('raw',new TextEncoder().encode(pw),'PBKDF2',false,['deriveBits']),256));
+let BUF;const blob=async()=>BUF||(BUF=new Uint8Array(await(await fetch('index.enc',{cache:'no-cache'})).arrayBuffer()));
+async function open_(raw){const b=await blob();const k=await crypto.subtle.importKey('raw',raw,'AES-GCM',false,['decrypt']);
+ const html=new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:b.slice(0,12)},k,b.slice(12)));
+ try{localStorage.setItem(LS,btoa(String.fromCharCode(...raw)))}catch(e){}
+ window.__kraw=raw;if(location.hash)history.replaceState(null,'',location.pathname+location.search);
+ document.open();document.write(html);document.close()}
+function ask(msg){$('w').hidden=true;$('f').hidden=false;$('m').textContent=msg||'';$('pw').focus()}
+$('f').onsubmit=async e=>{e.preventDefault();const v=$('pw').value.trim().toLowerCase();if(!v)return;$('m').textContent='확인 중…';
+ try{await open_(await derive(v))}catch(err){$('m').textContent=err&&err.name==='OperationError'?'암호가 맞지 않습니다.':'열지 못했습니다. 인터넷 연결을 확인하고 다시 눌러 주세요.'}};
+(async()=>{if(!(window.crypto&&crypto.subtle)){$('w').textContent='이 브라우저에서는 열 수 없습니다. 크롬이나 사파리로 열어 주세요.';return}
+ const h=decodeURIComponent(location.hash.slice(1)).trim().toLowerCase();
+ if(h){try{await open_(await derive(h));return}catch(e){}}
+ let s=null;try{s=localStorage.getItem(LS)}catch(e){}
+ if(s){try{await open_(Uint8Array.from(atob(s),c=>c.charCodeAt(0)));return}catch(e){if(e&&e.name==='OperationError'){try{localStorage.removeItem(LS)}catch(_){}}else{$('w').textContent='열지 못했습니다. 인터넷 연결을 확인하고 새로 고쳐 주세요.';return}}}
+ ask(h?'링크의 암호가 맞지 않습니다. 암호를 직접 넣어 주세요.':'')})();
+})();
+</script></body></html>
